@@ -1,8 +1,9 @@
 (() => {
     "use strict";
 
-    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const prefersReducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const html = document.documentElement;
+    html.classList.add("js-ready");
 
     // ---------- Toast Notification ----------
     const toastEl = document.getElementById("toast");
@@ -20,7 +21,7 @@
     function readStorage(key) {
         try {
             return window.localStorage.getItem(key);
-        } catch {
+        } catch (err) {
             return null;
         }
     }
@@ -28,7 +29,7 @@
     function writeStorage(key, value) {
         try {
             window.localStorage.setItem(key, value);
-        } catch {
+        } catch (err) {
             // Ignore storage errors in private/restricted browsers
         }
     }
@@ -51,21 +52,23 @@
         showToast(`Switched to ${next} mode`);
     }
 
-    themeToggle?.addEventListener("click", toggleTheme);
+    if (themeToggle) themeToggle.addEventListener("click", toggleTheme);
 
     // ---------- Mobile Menu ----------
     const menuBtn = document.getElementById("menuBtn");
     const navLinks = document.getElementById("navLinks");
 
     function closeMenu() {
-        navLinks?.classList.remove("open");
-        menuBtn?.setAttribute("aria-expanded", "false");
+        if (navLinks) navLinks.classList.remove("open");
+        if (menuBtn) menuBtn.setAttribute("aria-expanded", "false");
     }
 
-    menuBtn?.addEventListener("click", () => {
-        const isOpen = navLinks.classList.toggle("open");
-        menuBtn.setAttribute("aria-expanded", String(isOpen));
-    });
+    if (menuBtn && navLinks) {
+        menuBtn.addEventListener("click", () => {
+            const isOpen = navLinks.classList.toggle("open");
+            menuBtn.setAttribute("aria-expanded", String(isOpen));
+        });
+    }
 
     document.querySelectorAll(".nav-links a").forEach((link) => {
         link.addEventListener("click", closeMenu);
@@ -86,19 +89,21 @@
     window.addEventListener("scroll", updateScrollProgress, { passive: true });
     updateScrollProgress();
 
-    const sectionSpy = new IntersectionObserver(
-        (entries) => {
-            entries.forEach((entry) => {
-                if (!entry.isIntersecting) return;
-                const id = entry.target.getAttribute("id");
-                navItems.forEach((item) => {
-                    item.classList.toggle("active", item.dataset.section === id);
+    if ("IntersectionObserver" in window) {
+        const sectionSpy = new IntersectionObserver(
+            (entries) => {
+                entries.forEach((entry) => {
+                    if (!entry.isIntersecting) return;
+                    const id = entry.target.getAttribute("id");
+                    navItems.forEach((item) => {
+                        item.classList.toggle("active", item.dataset.section === id);
+                    });
                 });
-            });
-        },
-        { rootMargin: "-40% 0px -50% 0px" }
-    );
-    sections.forEach((sec) => sectionSpy.observe(sec));
+            },
+            { rootMargin: "-40% 0px -50% 0px" }
+        );
+        sections.forEach((sec) => sectionSpy.observe(sec));
+    }
 
     // ---------- Reveal & Counter Animations ----------
     function animateCounter(el) {
@@ -244,23 +249,29 @@
         });
     });
 
-    document.getElementById("modalClose")?.addEventListener("click", closeProjectModal);
-    document.getElementById("modalDone")?.addEventListener("click", closeProjectModal);
-    projectModal?.addEventListener("click", (e) => {
-        if (e.target === projectModal) closeProjectModal();
-    });
+    const modalCloseBtn = document.getElementById("modalClose");
+    const modalDoneBtn = document.getElementById("modalDone");
+    if (modalCloseBtn) modalCloseBtn.addEventListener("click", closeProjectModal);
+    if (modalDoneBtn) modalDoneBtn.addEventListener("click", closeProjectModal);
+    if (projectModal) {
+        projectModal.addEventListener("click", (e) => {
+            if (e.target === projectModal) closeProjectModal();
+        });
+    }
 
     // ---------- Resume Viewer Modal ----------
     const resumeModal = document.getElementById("resumeModal");
-    const resumeModalPanel = resumeModal?.querySelector(".resume-modal-panel");
+    const resumeModalPanel = resumeModal ? resumeModal.querySelector(".resume-modal-panel") : null;
     const resumeFrame = document.getElementById("resumeFrame");
     const resumeMobileFallback = document.getElementById("resumeMobileFallback");
     const viewResumeBtn = document.getElementById("viewResumeBtn");
 
     function shouldUseMobilePdfFallback() {
+        var smallScreen = window.matchMedia ? window.matchMedia("(max-width: 768px)").matches : window.innerWidth <= 768;
+        var coarsePointer = window.matchMedia ? window.matchMedia("(pointer: coarse)").matches : false;
         return (
-            window.matchMedia("(max-width: 768px)").matches ||
-            window.matchMedia("(pointer: coarse)").matches ||
+            smallScreen ||
+            coarsePointer ||
             /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
         );
     }
@@ -272,11 +283,11 @@
             if (useFallback) {
                 resumeFrame.hidden = true;
                 resumeMobileFallback.hidden = false;
-                resumeModalPanel?.classList.add("is-mobile-fallback");
+                if (resumeModalPanel) resumeModalPanel.classList.add("is-mobile-fallback");
             } else {
                 resumeFrame.hidden = false;
                 resumeMobileFallback.hidden = true;
-                resumeModalPanel?.classList.remove("is-mobile-fallback");
+                if (resumeModalPanel) resumeModalPanel.classList.remove("is-mobile-fallback");
                 if (!resumeFrame.getAttribute("src")) {
                     resumeFrame.setAttribute("src", resumeFrame.dataset.src || "./harini-resume.pdf");
                 }
@@ -291,15 +302,20 @@
         document.body.style.overflow = "";
     }
 
-    viewResumeBtn?.addEventListener("click", (e) => {
-        e.preventDefault();
-        openResumeModal();
-    });
+    if (viewResumeBtn) {
+        viewResumeBtn.addEventListener("click", (e) => {
+            e.preventDefault();
+            openResumeModal();
+        });
+    }
 
-    document.getElementById("resumeClose")?.addEventListener("click", closeResumeModal);
-    resumeModal?.addEventListener("click", (e) => {
-        if (e.target === resumeModal) closeResumeModal();
-    });
+    const resumeCloseBtn = document.getElementById("resumeClose");
+    if (resumeCloseBtn) resumeCloseBtn.addEventListener("click", closeResumeModal);
+    if (resumeModal) {
+        resumeModal.addEventListener("click", (e) => {
+            if (e.target === resumeModal) closeResumeModal();
+        });
+    }
 
     // ---------- GSC Proof Tabs & Lightbox ----------
     const gscTabs = document.querySelectorAll(".gsc-tab");
@@ -359,13 +375,15 @@
         );
     }
 
-    profileMedia?.addEventListener("click", openProfileLightbox);
-    profileMedia?.addEventListener("keydown", (e) => {
-        if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            openProfileLightbox();
-        }
-    });
+    if (profileMedia) {
+        profileMedia.addEventListener("click", openProfileLightbox);
+        profileMedia.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                openProfileLightbox();
+            }
+        });
+    }
 
     function closeProofModal() {
         if (proofModal) proofModal.hidden = true;
@@ -373,16 +391,21 @@
     }
 
     const gscZoomBtn = document.getElementById("gscZoomBtn");
+    const proofCloseBtn = document.getElementById("proofClose");
 
-    gscStage?.addEventListener("click", openProofModal);
-    gscZoomBtn?.addEventListener("click", (e) => {
-        e.stopPropagation();
-        openProofModal();
-    });
-    document.getElementById("proofClose")?.addEventListener("click", closeProofModal);
-    proofModal?.addEventListener("click", (e) => {
-        if (e.target === proofModal) closeProofModal();
-    });
+    if (gscStage) gscStage.addEventListener("click", openProofModal);
+    if (gscZoomBtn) {
+        gscZoomBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            openProofModal();
+        });
+    }
+    if (proofCloseBtn) proofCloseBtn.addEventListener("click", closeProofModal);
+    if (proofModal) {
+        proofModal.addEventListener("click", (e) => {
+            if (e.target === proofModal) closeProofModal();
+        });
+    }
 
     // ---------- Copy to Clipboard ----------
     document.querySelectorAll(".copy-btn").forEach((btn) => {
@@ -396,7 +419,7 @@
                 setTimeout(() => {
                     btn.textContent = prev;
                 }, 1800);
-            } catch {
+            } catch (err) {
                 showToast("Copy failed — please copy manually");
             }
         });
@@ -404,22 +427,24 @@
 
     // ---------- Contact Form Composer ----------
     const contactForm = document.getElementById("contactForm");
-    contactForm?.addEventListener("submit", (e) => {
-        e.preventDefault();
-        const name = document.getElementById("senderName").value.trim();
-        const subject = document.getElementById("senderSubject").value;
-        const message = document.getElementById("senderMessage").value.trim();
+    if (contactForm) {
+        contactForm.addEventListener("submit", (e) => {
+            e.preventDefault();
+            const name = document.getElementById("senderName").value.trim();
+            const subject = document.getElementById("senderSubject").value;
+            const message = document.getElementById("senderMessage").value.trim();
 
-        if (!name || !message) {
-            showToast("Please enter your name and message.");
-            return;
-        }
+            if (!name || !message) {
+                showToast("Please enter your name and message.");
+                return;
+            }
 
-        const mailSubject = encodeURIComponent(`[Portfolio] ${subject} — from ${name}`);
-        const mailBody = encodeURIComponent(`Hi Harini,\n\n${message}\n\nBest regards,\n${name}`);
-        window.location.href = `mailto:harinikathir.k@gmail.com?subject=${mailSubject}&body=${mailBody}`;
-        showToast("Opening your email client...");
-    });
+            const mailSubject = encodeURIComponent(`[Portfolio] ${subject} — from ${name}`);
+            const mailBody = encodeURIComponent(`Hi Harini,\n\n${message}\n\nBest regards,\n${name}`);
+            window.location.href = `mailto:harinikathir.k@gmail.com?subject=${mailSubject}&body=${mailBody}`;
+            showToast("Opening your email client...");
+        });
+    }
 
     // ---------- Command Palette (Ctrl+K / Cmd+K) ----------
     const cmdModal = document.getElementById("cmdModal");
@@ -442,7 +467,9 @@
             label: "Copy Email (harinikathir.k@gmail.com)",
             hint: "Clipboard",
             action: () => {
-                navigator.clipboard?.writeText("harinikathir.k@gmail.com");
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText("harinikathir.k@gmail.com");
+                }
                 showToast("Email copied to clipboard");
             }
         },
@@ -463,7 +490,7 @@
 
     function navigateTo(hash) {
         const target = document.querySelector(hash);
-        target?.scrollIntoView({ behavior: prefersReducedMotion ? "auto" : "smooth" });
+        if (target) target.scrollIntoView({ behavior: prefersReducedMotion ? "auto" : "smooth" });
     }
 
     function renderCommands(query = "") {
@@ -508,34 +535,38 @@
         if (cmdModal) cmdModal.hidden = true;
     }
 
-    cmdTrigger?.addEventListener("click", openCmdModal);
-    cmdModal?.addEventListener("click", (e) => {
-        if (e.target === cmdModal) closeCmdModal();
-    });
+    if (cmdTrigger) cmdTrigger.addEventListener("click", openCmdModal);
+    if (cmdModal) {
+        cmdModal.addEventListener("click", (e) => {
+            if (e.target === cmdModal) closeCmdModal();
+        });
+    }
 
-    cmdInput?.addEventListener("input", (e) => renderCommands(e.target.value));
-    cmdInput?.addEventListener("keydown", (e) => {
-        if (!filteredCmds.length) return;
-        const items = cmdList.querySelectorAll(".cmd-item");
-        if (e.key === "ArrowDown") {
-            e.preventDefault();
-            selectedIdx = (selectedIdx + 1) % filteredCmds.length;
-        } else if (e.key === "ArrowUp") {
-            e.preventDefault();
-            selectedIdx = (selectedIdx - 1 + filteredCmds.length) % filteredCmds.length;
-        } else if (e.key === "Enter") {
-            e.preventDefault();
-            runCommand(filteredCmds[selectedIdx]);
-            return;
-        }
-        items.forEach((item, idx) => item.classList.toggle("selected", idx === selectedIdx));
-    });
+    if (cmdInput) {
+        cmdInput.addEventListener("input", (e) => renderCommands(e.target.value));
+        cmdInput.addEventListener("keydown", (e) => {
+            if (!filteredCmds.length) return;
+            const items = cmdList.querySelectorAll(".cmd-item");
+            if (e.key === "ArrowDown") {
+                e.preventDefault();
+                selectedIdx = (selectedIdx + 1) % filteredCmds.length;
+            } else if (e.key === "ArrowUp") {
+                e.preventDefault();
+                selectedIdx = (selectedIdx - 1 + filteredCmds.length) % filteredCmds.length;
+            } else if (e.key === "Enter") {
+                e.preventDefault();
+                runCommand(filteredCmds[selectedIdx]);
+                return;
+            }
+            items.forEach((item, idx) => item.classList.toggle("selected", idx === selectedIdx));
+        });
+    }
 
     // Global Keyboard Shortcuts
     window.addEventListener("keydown", (e) => {
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
             e.preventDefault();
-            if (cmdModal?.hidden) openCmdModal();
+            if (cmdModal && cmdModal.hidden) openCmdModal();
             else closeCmdModal();
         } else if (e.key === "Escape") {
             closeProjectModal();

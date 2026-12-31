@@ -84,8 +84,9 @@ button, a, .gsc-stage, .profile-media {
 }
 
 .container {
-    width: min(92%, var(--max));
-    margin-inline: auto;
+    width: 92%;
+    max-width: var(--max);
+    margin: 0 auto;
 }
 
 .narrow {
@@ -95,6 +96,10 @@ button, a, .gsc-stage, .profile-media {
 /* ---------- Subtle Ambient Layer ---------- */
 .ambient-canvas {
     position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
     inset: 0;
     z-index: -1;
     pointer-events: none;
@@ -103,6 +108,10 @@ button, a, .gsc-stage, .profile-media {
 
 .ambient-grid {
     position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
     inset: 0;
     background-image:
         linear-gradient(to right, var(--line) 1px, transparent 1px),
@@ -610,6 +619,10 @@ button, a, .gsc-stage, .profile-media {
 .spotlight-card::before {
     content: "";
     position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
     inset: 0;
     border-radius: inherit;
     background: radial-gradient(
@@ -1534,7 +1547,9 @@ button, a, .gsc-stage, .profile-media {
 }
 
 .proof-modal-panel {
-    width: min(100%, 1060px);
+    width: 100%;
+    max-width: 1060px;
+    max-height: 90vh;
     max-height: 90dvh;
     padding: 0;
     overflow: hidden;
@@ -1889,12 +1904,18 @@ button, a, .gsc-stage, .profile-media {
 
 .modal-backdrop {
     position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
     inset: 0;
     z-index: 300;
     background: rgba(5, 7, 12, 0.72);
+    -webkit-backdrop-filter: blur(8px);
     backdrop-filter: blur(8px);
-    display: grid;
-    place-items: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     padding: 20px;
 }
 
@@ -2069,14 +2090,14 @@ button, a, .gsc-stage, .profile-media {
 }
 
 /* ---------- Reveal Animation ---------- */
-.reveal {
+html.js-ready .reveal {
     opacity: 0;
     transform: translateY(16px);
     transition: opacity 0.55s ease, transform 0.55s ease;
 }
 
-.hero .reveal,
-.reveal.visible {
+html.js-ready .hero .reveal,
+html.js-ready .reveal.visible {
     opacity: 1;
     transform: none;
 }
