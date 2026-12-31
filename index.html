@@ -55,7 +55,7 @@
     <link
         href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
         rel="stylesheet">
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=20261231">
 </head>
 
 <body>
@@ -195,9 +195,10 @@
                 <!-- Clean Executive Portrait Card -->
                 <div class="hero-visual reveal">
                     <aside class="profile-card spotlight-card" aria-label="Harini Developer Profile">
-                        <div class="profile-media">
+                        <div class="profile-media" id="profileMedia" role="button" tabindex="0"
+                            aria-label="Tap to view profile photo">
                             <img src="./harini-profile-picture.png" alt="Harini — Software Developer and SEO Specialist"
-                                id="profileImg"
+                                id="profileImg" width="382" height="459" decoding="async" fetchpriority="high"
                                 onerror="this.style.display='none'; document.getElementById('profileFallback').classList.add('active');">
                             <div class="profile-fallback" id="profileFallback">
                                 <div class="monogram-orb">H</div>
@@ -1303,6 +1304,27 @@
             </div>
             <div class="resume-viewer-body">
                 <iframe id="resumeFrame" data-src="./harini-resume.pdf" title="Harini Resume Preview"></iframe>
+                <div class="resume-mobile-fallback" id="resumeMobileFallback" hidden>
+                    <div class="resume-fallback-icon" aria-hidden="true">
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                            <polyline points="14 2 14 8 20 8"></polyline>
+                            <line x1="16" y1="13" x2="8" y2="13"></line>
+                            <line x1="16" y1="17" x2="8" y2="17"></line>
+                        </svg>
+                    </div>
+                    <h4>Harini — Resume (PDF)</h4>
+                    <p>Mobile browsers open PDF files in your device's built-in viewer instead of an embedded frame.</p>
+                    <div class="resume-fallback-actions">
+                        <a class="btn primary" href="./harini-resume.pdf" target="_blank" rel="noopener noreferrer">
+                            <span>Open Resume PDF ↗</span>
+                        </a>
+                        <a class="btn secondary" href="./harini-resume.pdf" download="Harini-Resume.pdf">
+                            <span>Download PDF</span>
+                        </a>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -1317,7 +1339,11 @@
             </div>
             <div class="proof-modal-body">
                 <img id="proofModalImg" src="./assets/gsc-performance.png"
-                    alt="Enlarged Google Search Console performance proof">
+                    alt="Enlarged Google Search Console performance proof"
+                    onerror="this.hidden=true; document.getElementById('proofModalError').hidden=false;">
+                <div class="proof-modal-error" id="proofModalError" hidden>
+                    <p>Image could not be loaded. Make sure the file is uploaded to the repository.</p>
+                </div>
             </div>
         </div>
     </div>
@@ -1342,7 +1368,7 @@
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-    <script src="script.js"></script>
+    <script src="script.js?v=20261231"></script>
 </body>
 
 </html>

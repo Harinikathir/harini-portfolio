@@ -16,9 +16,26 @@
         toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2500);
     }
 
+    // ---------- Safe Storage Helper ----------
+    function readStorage(key) {
+        try {
+            return window.localStorage.getItem(key);
+        } catch {
+            return null;
+        }
+    }
+
+    function writeStorage(key, value) {
+        try {
+            window.localStorage.setItem(key, value);
+        } catch {
+            // Ignore storage errors in private/restricted browsers
+        }
+    }
+
     // ---------- Theme Toggle ----------
     const themeToggle = document.getElementById("themeToggle");
-    const savedTheme = localStorage.getItem("harini-theme");
+    const savedTheme = readStorage("harini-theme");
     if (savedTheme === "light" || savedTheme === "dark") {
         html.setAttribute("data-theme", savedTheme);
     }
@@ -27,7 +44,10 @@
         const current = html.getAttribute("data-theme") || "dark";
         const next = current === "dark" ? "light" : "dark";
         html.setAttribute("data-theme", next);
-        localStorage.setItem("harini-theme", next);
+        writeStorage("harini-theme", next);
+        if (themeToggle) {
+            themeToggle.setAttribute("aria-pressed", String(next === "light"));
+        }
         showToast(`Switched to ${next} mode`);
     }
 
@@ -99,24 +119,38 @@
         requestAnimationFrame(step);
     }
 
-    const revealObserver = new IntersectionObserver(
-        (entries) => {
-            entries.forEach((entry) => {
-                if (!entry.isIntersecting) return;
-                entry.target.classList.add("visible");
-                entry.target.querySelectorAll(".counter").forEach((c) => {
-                    if (!c.dataset.counted) {
-                        c.dataset.counted = "true";
-                        animateCounter(c);
-                    }
+    if ("IntersectionObserver" in window) {
+        const revealObserver = new IntersectionObserver(
+            (entries) => {
+                entries.forEach((entry) => {
+                    if (!entry.isIntersecting) return;
+                    entry.target.classList.add("visible");
+                    entry.target.querySelectorAll(".counter").forEach((c) => {
+                        if (!c.dataset.counted) {
+                            c.dataset.counted = "true";
+                            animateCounter(c);
+                        }
+                    });
+                    revealObserver.unobserve(entry.target);
                 });
-                revealObserver.unobserve(entry.target);
-            });
-        },
-        { threshold: 0.1 }
-    );
+            },
+            { threshold: 0.05 }
+        );
 
-    document.querySelectorAll(".reveal").forEach((el) => revealObserver.observe(el));
+        document.querySelectorAll(".reveal").forEach((el) => revealObserver.observe(el));
+    } else {
+        document.querySelectorAll(".reveal").forEach((el) => el.classList.add("visible"));
+    }
+
+    // Safety fallback so scrolled/mobile elements never remain invisible
+    setTimeout(() => {
+        document.querySelectorAll(".reveal:not(.visible)").forEach((el) => {
+            const rect = el.getBoundingClientRect();
+            if (rect.top < window.innerHeight * 1.25) {
+                el.classList.add("visible");
+            }
+        });
+    }, 800);
 
     // ---------- Subtle Card Spotlight ----------
     if (!prefersReducedMotion && window.matchMedia("(pointer: fine)").matches) {
@@ -218,13 +252,35 @@
 
     // ---------- Resume Viewer Modal ----------
     const resumeModal = document.getElementById("resumeModal");
+    const resumeModalPanel = resumeModal?.querySelector(".resume-modal-panel");
     const resumeFrame = document.getElementById("resumeFrame");
+    const resumeMobileFallback = document.getElementById("resumeMobileFallback");
     const viewResumeBtn = document.getElementById("viewResumeBtn");
+
+    function shouldUseMobilePdfFallback() {
+        return (
+            window.matchMedia("(max-width: 768px)").matches ||
+            window.matchMedia("(pointer: coarse)").matches ||
+            /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
+        );
+    }
 
     function openResumeModal() {
         if (!resumeModal) return;
-        if (resumeFrame && !resumeFrame.getAttribute("src")) {
-            resumeFrame.setAttribute("src", resumeFrame.dataset.src || "./harini-resume.pdf");
+        const useFallback = shouldUseMobilePdfFallback();
+        if (resumeFrame && resumeMobileFallback) {
+            if (useFallback) {
+                resumeFrame.hidden = true;
+                resumeMobileFallback.hidden = false;
+                resumeModalPanel?.classList.add("is-mobile-fallback");
+            } else {
+                resumeFrame.hidden = false;
+                resumeMobileFallback.hidden = true;
+                resumeModalPanel?.classList.remove("is-mobile-fallback");
+                if (!resumeFrame.getAttribute("src")) {
+                    resumeFrame.setAttribute("src", resumeFrame.dataset.src || "./harini-resume.pdf");
+                }
+            }
         }
         resumeModal.hidden = false;
         document.body.style.overflow = "hidden";
@@ -270,20 +326,59 @@
         });
     });
 
-    function openProofModal() {
-        if (!proofModal || !gscActiveImg) return;
-        if (proofModalImg) proofModalImg.src = gscActiveImg.src;
-        if (proofModalCaption && gscCaption) proofModalCaption.textContent = gscCaption.textContent;
+    function openImageLightbox(src, alt, caption) {
+        if (!proofModal || !proofModalImg || !src) return;
+        const proofError = document.getElementById("proofModalError");
+        if (proofError) proofError.hidden = true;
+        proofModalImg.hidden = false;
+        proofModalImg.src = src;
+        if (alt) proofModalImg.alt = alt;
+        if (proofModalCaption) proofModalCaption.textContent = caption || "";
         proofModal.hidden = false;
         document.body.style.overflow = "hidden";
     }
+
+    function openProofModal() {
+        if (!gscActiveImg) return;
+        openImageLightbox(
+            gscActiveImg.src,
+            gscActiveImg.alt,
+            gscCaption ? gscCaption.textContent : "Google Search Console Report"
+        );
+    }
+
+    const profileMedia = document.getElementById("profileMedia");
+    const profileImg = document.getElementById("profileImg");
+
+    function openProfileLightbox() {
+        if (!profileImg || profileImg.style.display === "none") return;
+        openImageLightbox(
+            profileImg.src,
+            profileImg.alt,
+            "Harini — Software Developer & SEO Specialist"
+        );
+    }
+
+    profileMedia?.addEventListener("click", openProfileLightbox);
+    profileMedia?.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            openProfileLightbox();
+        }
+    });
 
     function closeProofModal() {
         if (proofModal) proofModal.hidden = true;
         document.body.style.overflow = "";
     }
 
+    const gscZoomBtn = document.getElementById("gscZoomBtn");
+
     gscStage?.addEventListener("click", openProofModal);
+    gscZoomBtn?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        openProofModal();
+    });
     document.getElementById("proofClose")?.addEventListener("click", closeProofModal);
     proofModal?.addEventListener("click", (e) => {
         if (e.target === proofModal) closeProofModal();
